@@ -36,7 +36,7 @@ function CannonHUD.new(parent: Instance, ctx: any)
 		Name = "CannonPlaque",
 		Parent = root,
 		Position = UDim2.fromOffset(S.Margin, S.Margin),
-		Size = UDim2.fromOffset(300, 150),
+		Size = UDim2.fromOffset(340, 156),
 		Accent = C.Attacker,
 		Studs = 4,
 	})
@@ -53,7 +53,7 @@ function CannonHUD.new(parent: Instance, ctx: any)
 	local title = Components.label({
 		Text = "CANNON",
 		Font = Theme.Font.Heading,
-		TextSize = S.TextLarge,
+		TextSize = S.Text + 2,
 		Color = C.Attacker,
 		Position = UDim2.fromOffset(22, 0),
 		Size = UDim2.new(1, -22, 1, 0),

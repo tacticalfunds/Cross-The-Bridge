@@ -35,7 +35,7 @@ function RunnerHUD.new(parent: Instance, ctx: any)
 		Name = "Objective",
 		Parent = root,
 		Position = UDim2.fromOffset(S.Margin, S.Margin),
-		Size = UDim2.fromOffset(250, 96),
+		Size = UDim2.fromOffset(270, 112),
 		Accent = C.Runner,
 		Studs = 3,
 	})
@@ -46,7 +46,7 @@ function RunnerHUD.new(parent: Instance, ctx: any)
 		Font = Theme.Font.BodyBold,
 		TextSize = S.Text,
 		Wrapped = true,
-		Size = UDim2.new(1, 0, 0, 40),
+		Size = UDim2.new(1, 0, 0, 44),
 		LayoutOrder = 2,
 		Parent = card.body,
 	})
