@@ -1,0 +1,15 @@
+{
+  "name": "CrossTheBridge",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "BridgeCore": { "$path": "src/shared/BridgeCore" }
+    },
+    "ServerScriptService": {
+      "BridgeServer": { "$path": "src/server" }
+    },
+    "ServerStorage": {
+      "BridgeTests": { "$path": "tests" }
+    }
+  }
+}

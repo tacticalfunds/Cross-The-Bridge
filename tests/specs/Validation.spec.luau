@@ -1,0 +1,42 @@
+return function(T, M)
+	local V = M.Validation
+	local v = M.TestKit.v
+	local bounds = { minX = -100, minY = -20, minZ = -10, maxX = 100, maxY = 20, maxZ = 10 }
+	local origin = v(0, 40, -60)
+	local function aim(p)
+		return V.validateAim(p, origin, 420, bounds, 30, 100000)
+	end
+	T.describe("Validation", function()
+		T.it("accepts a sane target on the bridge", function()
+			T.ok(aim(v(10, 0, 0)))
+		end)
+		T.it("rejects nil, strings, numbers, empty tables", function()
+			for _, bad in ipairs({ "x", 5, true, {} }) do
+				T.ok(not aim(bad))
+			end
+			T.eq(select(2, aim(nil)), "Missing")
+		end)
+		T.it("rejects NaN and infinities", function()
+			T.eq(select(2, aim(v(0 / 0, 0, 0))), "NonFinite")
+			T.eq(select(2, aim(v(0, math.huge, 0))), "NonFinite")
+			T.eq(select(2, aim(v(0, 0, -math.huge))), "NonFinite")
+		end)
+		T.it("rejects huge coordinates, out of range and out of bounds", function()
+			T.eq(select(2, aim(v(1e9, 0, 0))), "TooLarge")
+			T.eq(select(2, V.validateAim(v(90, 0, 0), origin, 50, bounds, 30, 1e5)), "OutOfRange")
+			T.eq(select(2, aim(v(0, 0, 200))), "OutOfBounds")
+			T.ok(aim(v(0, 0, 35)), "padding allows near-bridge aims")
+		end)
+		T.it("action names must be short strings", function()
+			T.ok(V.isActionName("Aim", 24))
+			T.ok(not V.isActionName("", 24))
+			T.ok(not V.isActionName(string.rep("a", 25), 24))
+			T.ok(not V.isActionName(nil, 24))
+			T.ok(not V.isActionName({}, 24))
+		end)
+		T.it("objects whose fields throw are rejected, not propagated", function()
+			local evil = setmetatable({}, { __index = function() error("boom") end })
+			T.eq(select(2, aim(evil)), "NotVector")
+		end)
+	end)
+end
