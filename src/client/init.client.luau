@@ -133,6 +133,11 @@ task.spawn(function()
 				elseif string.find(lower, "crossed") or string.find(lower, "repaired") then "good"
 				else nil
 			toasts.push(value, kind)
+		elseif event == "Knockback" and typeof(value) == "Vector3" and value.Magnitude < 200 then
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if root then
+				root.AssemblyLinearVelocity += value
+			end
 		elseif event == "Mounted" then
 			state.mounted = if type(value) == "number" then value else nil
 		end

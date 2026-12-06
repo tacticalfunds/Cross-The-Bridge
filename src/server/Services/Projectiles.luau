@@ -193,8 +193,10 @@ function Projectiles:_damageRunners(pos: Vector3)
 		hum:TakeDamage(dmg)
 		local away = root.Position - pos
 		local flat = Vector3.new(away.X, 0, away.Z)
-		if flat.Magnitude > 0.1 then
-			root.AssemblyLinearVelocity += flat.Unit * cfg.KnockbackSpeed + Vector3.new(0, cfg.KnockbackSpeed * 0.4, 0)
+		if flat.Magnitude > 0.1 and cfg.KnockbackSpeed > 0 then
+			-- Characters are network-owned by their client, so the client applies the push.
+			local push = flat.Unit * cfg.KnockbackSpeed + Vector3.new(0, cfg.KnockbackSpeed * 0.4, 0)
+			self.ctx.remote.event:FireClient(player, "Knockback", push)
 		end
 	end
 end

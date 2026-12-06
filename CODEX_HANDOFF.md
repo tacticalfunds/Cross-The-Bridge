@@ -47,6 +47,9 @@ Nothing here has been installed in Place1. No Studio playtest of this code has b
 | `docs/ui/UI_DESIGN.md` | Screen-by-screen design |
 | `docs/ui/previews.html`, `docs/ui/previews/*.png` | **Concept** mockups (HTML, headless Chromium). **Not Studio captures** |
 
+### Studio automation
+`tools/StudioSetup.luau` is a one-paste command-bar script that does most of the Studio checklist (see docs/INTEGRATION.md 4b).
+
 ### Tests and docs
 `tests/TestKit.luau`, `tests/run.luau` (CLI), `tests/StudioRunner.luau`, and `tests/specs/*.spec.luau`
 (RoundMachine, Session, CannonState, Targeting, Ballistics, Validation, RateLimiter, Scheduler, UIFormat).
@@ -57,7 +60,7 @@ Nothing here has been installed in Place1. No Studio playtest of this code has b
   (luau release download, apt `lua5.4`, pip `lupa`) was refused by the session's permission policy.
   To run them, use `require(game.ServerStorage.BridgeTests.StudioRunner)()` in Studio, or `luau tests/run.luau`.
 * What did run:
-  * A Python block and bracket balance check over all 43 `.luau` files. It reported two false positives
+  * A Python block and bracket balance check over all 44 `.luau` files. It reported two false positives
     (inline `if` expressions at line start) and no real imbalance.
   * A Python check of the WCAG contrast for the theme's colours. It found Danger #E5484D at 4.42:1,
     which was fixed to #F05C60 (5.27:1).
@@ -71,10 +74,12 @@ sync with Rojo (`rojo serve default.project.json`), and disable `BridgeGame` and
 Then run StudioRunner and follow the playtest checklist.
 
 ## Remaining blockers and limitations
+0. **Nobody has done the Studio work yet.** The user's computer is linked but shares no folder with cloud sessions,
+   and Studio can only be driven on that machine. Someone with Studio open must run the integration steps.
 1. The Luau specs have not been run, and the code has not been type-checked by Luau or Studio. Expect small fixes on first run.
 2. It is unknown whether the live `BridgePhysics` is a ModuleScript. The adapter needs one (step 1 of the integration).
 3. The meaning of the `strength` argument of `Blast` is assumed to be the damage passed through (default nil means the physics default).
-4. Knockback is set server-side on client-owned characters, so it may be weak or ignored. Damage is unaffected.
+4. Fixed: knockback is now sent to the owning client (`Knockback` event), which applies it to its own character.
 5. Multi-client role, balance and rotation validation is still pending (Test → Clients and Servers).
 6. Studio-only improvements in docs/IMPROVEMENTS.md (cover walls, stud `CanQuery`/`CanTouch` pass, streaming, route signage, barrel facing) are not done.
 7. The old StarterGui BridgeHUD should be disabled. The new UI ignores it but would draw on top of it.

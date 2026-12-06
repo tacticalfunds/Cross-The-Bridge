@@ -50,6 +50,7 @@ local Types = {
 	ClientEvents = {
 		Notice = "Notice", -- string
 		Mounted = "Mounted", -- cannon index, or nil when dismounted
+		Knockback = "Knockback", -- Vector3 velocity the owning client adds to its root part
 	},
 }
 

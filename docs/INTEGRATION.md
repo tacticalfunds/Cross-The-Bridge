@@ -67,6 +67,17 @@ the extension (`*.spec.luau` becomes `X.spec`).
 * If the spectator gallery sits inside the bridge bounding box, spectators within 25 studs of it are allowed.
   Otherwise any spectator who walks onto the bridge is returned to the gallery.
 
+## 4b. One-paste setup script
+Paste the whole of `tools/StudioSetup.luau` into the Studio command bar (Edit mode) and press Enter.
+The script:
+* disables the legacy scripts;
+* checks the BridgePhysics contract;
+* applies the stud `CanQuery`/`CanTouch` performance pass;
+* tags tollhouse cover;
+* reports anything missing.
+
+It is undoable with Ctrl+Z and safe to rerun. Streaming is opt-in through `ENABLE_STREAMING` at the top.
+
 ## 5. Run the tests in Studio
 In the command bar:
 ```lua
@@ -89,5 +100,6 @@ You can also run them from a terminal with the Luau CLI, from the repository roo
 * Map: `Waiting`, `LastEndReason`, `LastEscaped`, `LastRunners`, `RoundEndsAt`
 * Player: `Eliminated`, `SprintUntil`
 * Cannon: `MaxAmmo`, `NextShotAt`, `FireInterval`, `RestockTime`, `AutoFire`, `Occupant`, `AutoTarget`
+* Client event `Knockback(Vector3)`: the owning client adds this velocity to its own root part.
 * Workspace.BridgeRuntime: runtime shells, `ShellTelegraph` parts (attributes `LandsAt`, `Cannon`) and smoke clouds
 * `Fire` is accepted but only steers, the same as `Aim`. No request adds a shot.
