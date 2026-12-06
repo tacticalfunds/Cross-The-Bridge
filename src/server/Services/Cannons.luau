@@ -24,6 +24,7 @@ function Cannons.new(ctx: any)
 	self.lastTargeted = {} :: { [string]: number }
 	self.routeShots = {} :: { [string]: number }
 	self.rng = Random.new()
+	self.mountedAt = {} :: { [string]: number }
 	for i, model in pairs(ctx.world.cannons) do
 		self.states[i] = CannonState.new(i, ctx.config)
 		self:_publish(i)
@@ -43,6 +44,8 @@ function Cannons:_publish(i: number)
 	model:SetAttribute("ShotsFired", st.shotsFired)
 	model:SetAttribute("NextShotAt", if st.nextFireAt == math.huge then 0 else st.nextFireAt)
 	model:SetAttribute("MaxAmmo", self.ctx.config.Shells)
+	model:SetAttribute("FireInterval", st.interval)
+	model:SetAttribute("RestockTime", self.ctx.config.RestockTime)
 	model:SetAttribute("AutoFire", self.ctx.config.AutoFire)
 	local occupant = self.ctx.session:cannonOccupant(i)
 	model:SetAttribute("Occupant", if occupant then tonumber(occupant) else 0)
@@ -63,7 +66,8 @@ function Cannons:_hookPrompts(i: number, model: Instance)
 			local player = Players:GetPlayerFromCharacter(hit.Parent)
 			if player and self.ctx.session:get(tostring(player.UserId)) then
 				local rec = self.ctx.session:get(tostring(player.UserId))
-				if rec and rec.cannon == i then
+				local since = self.mountedAt[tostring(player.UserId)] or -math.huge
+				if rec and rec.cannon == i and self.ctx.now() - since > 2 then
 					self.ctx.services.Players:leaveCannon(player)
 				end
 			end
@@ -85,6 +89,7 @@ function Cannons:requestMount(player: Player, i: number)
 		return
 	end
 	ctx.session:setCannon(id, i)
+	self.mountedAt[id] = ctx.now()
 	ctx.services.Players:placeAtCannon(player, i)
 	self:_publish(i)
 	ctx.remote:mounted(player, i)

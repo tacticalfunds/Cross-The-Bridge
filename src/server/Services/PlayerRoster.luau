@@ -164,6 +164,7 @@ function PlayerRoster:place(player: Player)
 		return
 	end
 	if rec.role == "Attacker" and rec.cannon then
+		ctx.services.Cannons.mountedAt[idOf(player)] = ctx.now()
 		self:placeAtCannon(player, rec.cannon)
 	elseif rec.role == "Spectator" and ctx.machine.phase ~= "Intermission" then
 		local pos = ctx.world:spectatorPosition()

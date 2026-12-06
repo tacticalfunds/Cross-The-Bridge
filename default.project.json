@@ -3,13 +3,29 @@
   "tree": {
     "$className": "DataModel",
     "ReplicatedStorage": {
-      "BridgeCore": { "$path": "src/shared/BridgeCore" }
+      "BridgeCore": {
+        "$path": "src/shared/BridgeCore"
+      },
+      "BridgeUI": {
+        "$path": "src/shared/BridgeUI"
+      }
     },
     "ServerScriptService": {
-      "BridgeServer": { "$path": "src/server" }
+      "BridgeServer": {
+        "$path": "src/server"
+      }
     },
     "ServerStorage": {
-      "BridgeTests": { "$path": "tests" }
+      "BridgeTests": {
+        "$path": "tests"
+      }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "BridgeUIClient": {
+          "$path": "src/client"
+        }
+      }
     }
   }
 }
