@@ -46,4 +46,24 @@ function FXMath.step(px: number, py: number, pz: number, vx: number, vy: number,
 	return px + vx * dt, py + vy * dt, pz + vz * dt, vx, vy, vz
 end
 
+-- Concussion strength 0..1 for screen effects: full inside `inner`, fading to 0 at `outer`.
+function FXMath.concussion(distance: number, inner: number, outer: number): number
+	return FXMath.shakeStrength(distance, inner, outer)
+end
+
+-- Shockwave ring diameter at time t: fast ease-out from start to finish size.
+function FXMath.shockwaveSize(t: number, duration: number, startSize: number, endSize: number): number
+	local k = math.clamp(t / duration, 0, 1)
+	local eased = 1 - (1 - k) ^ 3
+	return startSize + (endSize - startSize) * eased
+end
+
+-- Walk speed to restore after a daze: sprint speed if a sprint is still running.
+function FXMath.restoreSpeed(now: number, sprintUntil: number?, runSpeed: number, sprintSpeed: number): number
+	if type(sprintUntil) == "number" and now < sprintUntil then
+		return sprintSpeed
+	end
+	return runSpeed
+end
+
 return FXMath

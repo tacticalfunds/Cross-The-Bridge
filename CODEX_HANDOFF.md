@@ -37,7 +37,7 @@ Nothing here has been installed in Place1. No Studio playtest of this code has b
 | `src/shared/BridgeUI/Format.luau` | Pure UI logic: screen selection, clock, ability/ammo states, contrast, UI scale, aim throttle |
 | `src/shared/BridgeUI/Components.luau` | Studs, iron brackets, timber panel, labels, buttons, plank meter, ammo rack, progress, role badge, ability button, toasts, warning strip |
 | `src/client/init.client.luau` | BridgeUIClient controller: ScreenGui, UIScale, input bindings, remote events, screen switching (20 Hz) |
-| `src/client/ImpactFX.luau` | Client-only cosmetic shell impact: flash, fire, sparks and smoke particles, studded smoke cubes, wood chips, camera shake (respects Reduced Motion), boom sound. Scales with graphics quality |
+| `src/client/ImpactFX.luau` | Client-only **concussive** impact: flash and fireball, pressure-wave ring and bubble, ground dust ring of studded cubes, wood chips, two-layer boom, heavy shake. Shell shock within 34 studs: white-out, blur, FOV punch, optional ringing. Respects Reduced Motion and scales with graphics quality |
 | `src/shared/BridgeCore/FXMath.luau` | Pure maths for the impact effect (tested in `FXMath.spec`) |
 | `src/client/HudState.luau` | Snapshot of map, player and cannon attributes |
 | `src/client/Screens/TopBar.luau` | Phase, timer and integrity strip |
@@ -51,6 +51,12 @@ Nothing here has been installed in Place1. No Studio playtest of this code has b
 
 ### Studio automation
 `tools/StudioSetup.luau` is a one-paste command-bar script that does most of the Studio checklist (see docs/INTEGRATION.md 4b).
+
+### Concussion gameplay (server)
+Runners within `ConcussionRadius` (14) are dazed: WalkSpeed is 9 for 0.9 s (attribute `ConcussedUntil`),
+and the HUD shows "DAZED - KEEP MOVING". The daze restores sprint speed if a sprint is still running.
+Knockback is now 55, with lift 0.5 and distance falloff. All of this is tunable in Config or BridgeSettings.
+Concept sequence: `docs/ui/previews/impact-sequence.png` (HTML concept, not a Studio capture).
 
 ### Tests and docs
 `tests/TestKit.luau`, `tests/run.luau` (CLI), `tests/StudioRunner.luau`, and `tests/specs/*.spec.luau`
@@ -84,5 +90,5 @@ Then run StudioRunner and follow the playtest checklist.
 4. Fixed: knockback is now sent to the owning client (`Knockback` event), which applies it to its own character.
 5. Multi-client role, balance and rotation validation is still pending (Test → Clients and Servers).
 6. Studio-only improvements in docs/IMPROVEMENTS.md (cover walls, stud `CanQuery`/`CanTouch` pass, streaming, route signage, barrel facing) are not done.
-7. The impact boom uses a built-in placeholder sound (`rbxasset://sounds/collide.wav`, pitched down). Pick a free Creator Store explosion sound and set `ImpactSoundId`.
+7. The impact boom uses a built-in placeholder sound (`rbxasset://sounds/collide.wav`, pitched down). Pick a free Creator Store explosion sound and set `ImpactSoundId`. `TinnitusSoundId` (ear ringing) is empty by default.
 8. The old StarterGui BridgeHUD should be disabled. The new UI ignores it but would draw on top of it.

@@ -69,10 +69,15 @@ local Config = {
 	RunnerMaxDamage = 55,
 	RunnerMinDamage = 10,
 	CoverDamageMultiplier = 0.35,
-	KnockbackSpeed = 35,
+	KnockbackSpeed = 55, -- concussive push (client-applied)
+	KnockbackLift = 0.5, -- upward share of the push
+	ConcussionRadius = 14, -- runners this close are dazed
+	ConcussedWalkSpeed = 9,
+	ConcussionDuration = 0.9,
 	-- Impact boom for the client effect. Built-in placeholder; paste a FREE
 	-- Creator Store explosion sound id here (or as a BridgeSettings attribute).
 	ImpactSoundId = "rbxasset://sounds/collide.wav",
+	TinnitusSoundId = "", -- optional FREE high ear-ringing tone; empty = no ringing
 
 	-- Targeting weights
 	Targeting = {

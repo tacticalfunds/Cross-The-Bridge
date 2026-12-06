@@ -68,6 +68,7 @@ function PlayerRoster:_onLeave(player: Player)
 		ctx.services.Cannons:freeCannon(rec.cannon) -- keeps firing automatically
 	end
 	ctx.scheduler:cancelTag("sprint:" .. idOf(player))
+	ctx.scheduler:cancelTag("daze:" .. idOf(player))
 	ctx.remote:forget(player)
 	for _, c in ipairs(self.connections[player] or {}) do
 		c:Disconnect()

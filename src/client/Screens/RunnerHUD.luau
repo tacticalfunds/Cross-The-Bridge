@@ -146,6 +146,8 @@ function RunnerHUD.new(parent: Instance, ctx: any)
 			local incoming = if s.phase == "Battle" and not s.escaped then nearestIncoming() else nil
 			if incoming then
 				warning.show(("INCOMING - MOVE!  %.1fs"):format(incoming), "danger")
+			elseif type(s.concussedUntil) == "number" and s.now < s.concussedUntil then
+				warning.show("DAZED - KEEP MOVING", "warn")
 			elseif s.phase == "Battle" and Format.integrityLevel(s.integrity) == "critical" and not s.escaped then
 				warning.show("BRIDGE CRITICAL - REPAIR OR RUN", "warn")
 			else

@@ -27,6 +27,7 @@ function Remote.new(ctx: any)
 	self.event = event :: RemoteEvent
 	-- Cosmetic config the clients read (BridgeSettings isn't replicated).
 	event:SetAttribute("ImpactSoundId", ctx.config.ImpactSoundId)
+	event:SetAttribute("TinnitusSoundId", ctx.config.TinnitusSoundId)
 	self.handlers = {} :: { [string]: (Player, any) -> () }
 	self.limiter = RateLimiter.new(ctx.config.RateLimits)
 	self.rejected = 0

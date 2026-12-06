@@ -1,13 +1,17 @@
 --!strict
--- Cosmetic shell-impact effect, built entirely on each client (nothing is
+-- Concussive shell-impact effect, built entirely on each client (nothing is
 -- replicated, nothing collides, nothing touches the bridge). BridgePhysics
 -- still owns all real destruction, debris and splashes.
 --
 --   * fireball flash  : PointLight pulse + fire/spark ParticleEmitter bursts
 --   * studded smoke   : classic grey cubes with Studs surfaces that puff out and fade
 --   * wood chips      : small studded planks thrown in an arc (anchored, stepped here)
---   * camera shake    : Humanoid.CameraOffset jitter, strongest within 20 studs,
---                       none beyond 80; skipped when Reduced Motion is on
+--   * pressure wave   : white ring + distortion bubble that snap outward (~0.3 s)
+--   * ground dust ring: studded cubes blasted outward along the deck
+--   * camera shake    : Humanoid.CameraOffset jitter, strongest within 25 studs,
+--                       none beyond 110; skipped when Reduced Motion is on
+--   * shell shock     : within ~34 studs: white-out + desaturate, blur, FOV punch,
+--                       optional ear-ringing (TinnitusSoundId); scaled by distance
 --   * boom            : Sound (id from BridgeAction attribute ImpactSoundId)
 -- Uses only built-in rbxasset textures, so no paid or external assets.
 -- Budget: debris scales with graphics quality and with how many impacts are live.
@@ -26,8 +30,11 @@ ImpactFX.__index = ImpactFX
 local MAX_DISTANCE = 700
 local GRAVITY = 120
 local CHIP_LIFE = 1.3
-local SHAKE_TIME = 0.4
-local SHAKE_STUDS = 0.6
+local SHAKE_TIME = 0.6
+local SHAKE_STUDS = 1.3
+local SHAKE_INNER, SHAKE_OUTER = 25, 110
+local SHOCK_INNER, SHOCK_OUTER = 10, 34
+local WAVE_TIME = 0.32
 local DEFAULT_SOUND = "rbxasset://sounds/collide.wav" -- swap for a free Creator Store boom via ImpactSoundId
 
 local WOOD = {
@@ -39,6 +46,7 @@ local SMOKE = Color3.fromRGB(128, 122, 116)
 
 type Chip = { part: BasePart, x: number, y: number, z: number, vx: number, vy: number, vz: number, age: number, life: number, spin: Vector3 }
 type Shake = { strength: number, age: number }
+type Wave = { ring: BasePart, bubble: BasePart, age: number, endSize: number }
 
 local function inert(p: BasePart)
 	p.Anchored = true
@@ -63,6 +71,17 @@ function ImpactFX.new(remote: RemoteEvent?)
 	self.chips = {} :: { Chip }
 	self.pool = {} :: { BasePart }
 	self.shakes = {} :: { Shake }
+	self.waves = {} :: { Wave }
+	-- local-only post effects (client-created Lighting children don't replicate)
+	local Lighting = game:GetService("Lighting")
+	self.blur = Instance.new("BlurEffect")
+	self.blur.Name = "BridgeConcussionBlur"
+	self.blur.Size = 0
+	self.blur.Parent = Lighting
+	self.tint = Instance.new("ColorCorrectionEffect")
+	self.tint.Name = "BridgeConcussionTint"
+	self.tint.Parent = Lighting
+	self.baseFov = nil :: number?
 	self.live = 0
 	self.rng = Random.new()
 	self.shaking = false
@@ -116,7 +135,7 @@ function ImpactFX:_flash(pos: Vector3, radius: number)
 	local light = Instance.new("PointLight")
 	light.Color = Color3.fromRGB(255, 170, 80)
 	light.Range = math.clamp(radius * 2, 12, 40)
-	light.Brightness = 7
+	light.Brightness = 10
 	light.Shadows = false
 	light.Parent = holder
 	TweenService:Create(light, TweenInfo.new(0.45, Enum.EasingStyle.Quad), { Brightness = 0 }):Play()
@@ -168,44 +187,128 @@ function ImpactFX:_flash(pos: Vector3, radius: number)
 	}, math.floor(12 * q) + 4)
 
 	local soundId = if self.remote then self.remote:GetAttribute("ImpactSoundId") else nil
-	local sound = Instance.new("Sound")
-	sound.SoundId = if type(soundId) == "string" and soundId ~= "" then soundId else DEFAULT_SOUND
-	sound.Volume = 0.9
-	sound.PlaybackSpeed = 0.55 + self.rng:NextNumber() * 0.15 -- low and heavy
-	sound.RollOffMode = Enum.RollOffMode.InverseTapered
-	sound.RollOffMinDistance = 20
-	sound.RollOffMaxDistance = 400
-	sound.Parent = holder
-	sound:Play()
+	local id = if type(soundId) == "string" and soundId ~= "" then soundId else DEFAULT_SOUND
+	-- two layers: a deep body thump and a sharp crack on top
+	for _, layer in ipairs({ { speed = 0.45, volume = 1, maxd = 500 }, { speed = 1.15, volume = 0.55, maxd = 250 } }) do
+		local sound = Instance.new("Sound")
+		sound.SoundId = id
+		sound.Volume = layer.volume
+		sound.PlaybackSpeed = layer.speed + self.rng:NextNumber() * 0.08
+		sound.RollOffMode = Enum.RollOffMode.InverseTapered
+		sound.RollOffMinDistance = 25
+		sound.RollOffMaxDistance = layer.maxd
+		sound.Parent = holder
+		sound:Play()
+	end
 
 	task.delay(2.6, function()
 		holder:Destroy()
 	end)
 end
 
--- Classic studded grey cubes that puff outward, grow and fade.
+-- Classic studded grey cubes: a fast ground-level dust ring blasted along the
+-- deck plus a short rising column, all growing and fading.
 function ImpactFX:_puffs(pos: Vector3, count: number)
-	for i = 1, count do
+	local function puff(from: Vector3, to: Vector3, size: number, time: number)
 		local p = Instance.new("Part")
 		p.Name = "StudPuff"
-		local s = 1.6 + self.rng:NextNumber() * 1.4
-		p.Size = Vector3.new(s, s, s)
+		p.Size = Vector3.new(size, size, size)
 		p.Color = SMOKE
 		inert(p)
 		studs(p)
-		local a = (i / count) * 2 * math.pi
-		local dir = Vector3.new(math.cos(a), 0.6 + self.rng:NextNumber() * 0.6, math.sin(a))
-		p.CFrame = CFrame.new(pos + Vector3.new(0, 1, 0)) * CFrame.Angles(self.rng:NextNumber() * 6, self.rng:NextNumber() * 6, 0)
+		p.CFrame = CFrame.new(from) * CFrame.Angles(self.rng:NextNumber() * 6, self.rng:NextNumber() * 6, 0)
 		p.Parent = self.folder
-		local goal = CFrame.new(pos + dir * (5 + self.rng:NextNumber() * 4) + Vector3.new(0, 2, 0))
-			* CFrame.Angles(self.rng:NextNumber() * 6, self.rng:NextNumber() * 6, 0)
-		TweenService:Create(p, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			CFrame = goal,
-			Size = p.Size * 2.2,
+		TweenService:Create(p, TweenInfo.new(time, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+			CFrame = CFrame.new(to) * CFrame.Angles(self.rng:NextNumber() * 6, self.rng:NextNumber() * 6, 0),
+			Size = p.Size * 2.4,
 			Transparency = 1,
 		}):Play()
-		task.delay(0.95, function()
+		task.delay(time + 0.05, function()
 			p:Destroy()
+		end)
+	end
+	local ring = math.max(4, math.floor(count * 1.5))
+	for i = 1, ring do
+		local a = (i / ring) * 2 * math.pi + self.rng:NextNumber() * 0.3
+		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+		local base = pos + Vector3.new(0, 0.8, 0)
+		puff(base + dir * 1.5, base + dir * (11 + self.rng:NextNumber() * 5), 1.4 + self.rng:NextNumber(), 0.7)
+	end
+	for _ = 1, math.max(2, math.floor(count / 2)) do
+		local off = Vector3.new(self.rng:NextNumber() * 3 - 1.5, 0, self.rng:NextNumber() * 3 - 1.5)
+		puff(pos + off + Vector3.new(0, 1, 0), pos + off * 2 + Vector3.new(0, 7 + self.rng:NextNumber() * 4, 0), 2 + self.rng:NextNumber(), 1.1)
+	end
+end
+
+-- Pressure wave: flat white ring along the ground + ForceField-material bubble.
+function ImpactFX:_shockwave(pos: Vector3, radius: number)
+	local ring = Instance.new("Part")
+	ring.Name = "Shockwave"
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Material = Enum.Material.Neon
+	ring.Color = Color3.fromRGB(255, 244, 225)
+	ring.Transparency = 0.25
+	inert(ring)
+	ring.Size = Vector3.new(0.25, 4, 4)
+	ring.CFrame = CFrame.new(pos + Vector3.new(0, 0.6, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	ring.Parent = self.folder
+	local bubble = Instance.new("Part")
+	bubble.Name = "PressureBubble"
+	bubble.Shape = Enum.PartType.Ball
+	bubble.Material = Enum.Material.ForceField
+	bubble.Color = Color3.fromRGB(255, 230, 200)
+	bubble.Transparency = 0
+	inert(bubble)
+	bubble.Size = Vector3.new(3, 3, 3)
+	bubble.CFrame = CFrame.new(pos + Vector3.new(0, 1, 0))
+	bubble.Parent = self.folder
+	table.insert(self.waves, { ring = ring, bubble = bubble, age = 0, endSize = radius * 3 })
+end
+
+-- Shell shock for the local player: white-out, blur, FOV punch, ringing.
+function ImpactFX:_shellShock(strength: number)
+	local reduce = reducedMotion()
+	local tintPeak = 0.35 * strength
+	if tintPeak > self.tint.Brightness then
+		self.tint.Brightness = tintPeak
+		self.tint.Saturation = -0.7 * strength
+		self.tint.Contrast = -0.15 * strength
+	end
+	TweenService:Create(self.tint, TweenInfo.new(1.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Brightness = 0,
+		Saturation = 0,
+		Contrast = 0,
+	}):Play()
+	local blurPeak = (if reduce then 6 else 16) * strength
+	self.blur.Size = math.max(self.blur.Size, blurPeak)
+	TweenService:Create(self.blur, TweenInfo.new(1.0, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = 0 }):Play()
+
+	local camera = Workspace.CurrentCamera
+	if camera and not reduce then
+		if not self.baseFov then
+			self.baseFov = camera.FieldOfView
+		end
+		local base = self.baseFov :: number
+		camera.FieldOfView = base + 10 * strength
+		local tween = TweenService:Create(camera, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { FieldOfView = base })
+		tween.Completed:Connect(function(state)
+			if state == Enum.PlaybackState.Completed then
+				self.baseFov = nil
+			end
+		end)
+		tween:Play()
+	end
+
+	local ringId = if self.remote then self.remote:GetAttribute("TinnitusSoundId") else nil
+	if type(ringId) == "string" and ringId ~= "" and strength > 0.4 then
+		local s = Instance.new("Sound")
+		s.SoundId = ringId
+		s.Volume = 0.45 * strength
+		s.Parent = self.folder
+		s:Play()
+		TweenService:Create(s, TweenInfo.new(2.2), { Volume = 0 }):Play()
+		task.delay(2.3, function()
+			s:Destroy()
 		end)
 	end
 end
@@ -256,6 +359,28 @@ function ImpactFX:_step(dt: number)
 		self.chips = keep
 	end
 
+	-- pressure waves
+	if #self.waves > 0 then
+		local keep = {}
+		for _, w in ipairs(self.waves) do
+			w.age += dt
+			if w.age >= WAVE_TIME then
+				w.ring:Destroy()
+				w.bubble:Destroy()
+			else
+				local d = FXMath.shockwaveSize(w.age, WAVE_TIME, 4, w.endSize)
+				local k = w.age / WAVE_TIME
+				w.ring.Size = Vector3.new(0.25, d, d)
+				w.ring.Transparency = 0.25 + 0.75 * k
+				local b = d * 0.55
+				w.bubble.Size = Vector3.new(b, b, b)
+				w.bubble.Transparency = k
+				table.insert(keep, w)
+			end
+		end
+		self.waves = keep
+	end
+
 	-- camera shake via CameraOffset (only touched while shaking)
 	local char = Players.LocalPlayer.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
@@ -299,14 +424,23 @@ function ImpactFX:play(pos: Vector3, radius: number?)
 	end)
 	local q = quality()
 	self:_flash(pos, r)
+	self:_shockwave(pos, r)
 	self:_puffs(pos, FXMath.debrisCount(7, q, self.live - 1))
 	self:_chips(pos, FXMath.debrisCount(12, q, self.live - 1))
 
 	local root = Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if root and not reducedMotion() then
-		local strength = FXMath.shakeStrength((root.Position - pos).Magnitude, 20, 80)
-		if strength > 0 then
-			table.insert(self.shakes, { strength = strength, age = 0 })
+	local listener = if root then root.Position elseif camera then camera.CFrame.Position else nil
+	if listener then
+		local d = (listener - pos).Magnitude
+		if not reducedMotion() then
+			local strength = FXMath.shakeStrength(d, SHAKE_INNER, SHAKE_OUTER)
+			if strength > 0 then
+				table.insert(self.shakes, { strength = strength, age = 0 })
+			end
+		end
+		local shock = FXMath.concussion(d, SHOCK_INNER, SHOCK_OUTER)
+		if shock > 0 then
+			self:_shellShock(shock)
 		end
 	end
 end

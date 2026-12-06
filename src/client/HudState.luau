@@ -81,6 +81,7 @@ function HudState:snapshot(): any
 		escaped = p:GetAttribute("Escaped") == true,
 		eliminated = p:GetAttribute("Eliminated") == true,
 		sprintUntil = p:GetAttribute("SprintUntil"),
+		concussedUntil = p:GetAttribute("ConcussedUntil"),
 		cooldownUntil = self.cooldownUntil,
 		resultsDismissed = self.resultsDismissed,
 		crossings = if crossings and crossings:IsA("IntValue") then crossings.Value else 0,

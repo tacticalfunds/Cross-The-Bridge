@@ -88,7 +88,10 @@ function Abilities:sprint(player: Player)
 	local id = tostring(player.UserId)
 	ctx.session:consume(id, "Sprints")
 	local untilTime = ctx.now() + ctx.config.SprintDuration
-	hum.WalkSpeed = ctx.config.SprintWalkSpeed
+	local dazed = player:GetAttribute("ConcussedUntil")
+	if not (type(dazed) == "number" and ctx.now() < dazed) then
+		hum.WalkSpeed = ctx.config.SprintWalkSpeed -- if dazed, the daze restore applies sprint speed
+	end
 	player:SetAttribute("SprintUntil", untilTime)
 	ctx.services.Players:publish(player)
 	ctx.scheduler:schedule(untilTime, ctx.machine.generation, function()
@@ -163,6 +166,7 @@ function Abilities:cleanup()
 	self.cooldown:clear()
 	for _, player in ipairs(Players:GetPlayers()) do
 		player:SetAttribute("SprintUntil", nil)
+		player:SetAttribute("ConcussedUntil", nil)
 		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 		if hum then
 			hum.WalkSpeed = self.ctx.config.RunnerWalkSpeed

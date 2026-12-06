@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 local Players = game:GetService("Players")
 local Core = ReplicatedStorage:WaitForChild("BridgeCore")
 local Ballistics = require(Core:WaitForChild("Ballistics"))
+local FXMath = require(Core:WaitForChild("FXMath"))
 
 local Projectiles = {}
 Projectiles.__index = Projectiles
@@ -191,10 +192,37 @@ function Projectiles:_damageRunners(pos: Vector3)
 		local flat = Vector3.new(away.X, 0, away.Z)
 		if flat.Magnitude > 0.1 and cfg.KnockbackSpeed > 0 then
 			-- Characters are network-owned by their client, so the client applies the push.
-			local push = flat.Unit * cfg.KnockbackSpeed + Vector3.new(0, cfg.KnockbackSpeed * 0.4, 0)
+			local falloff = 1 - math.clamp(d / cfg.RunnerDamageRadius, 0, 1) * 0.5
+			local speed = cfg.KnockbackSpeed * falloff
+			local push = flat.Unit * speed + Vector3.new(0, speed * cfg.KnockbackLift, 0)
 			self.ctx.remote.event:FireClient(player, "Knockback", push)
 		end
+		if d < cfg.ConcussionRadius and hum.Health > 0 then
+			self:_daze(player, hum)
+		end
 	end
+end
+
+-- Concussion: brief slow-down. Restores to sprint speed if a sprint is still
+-- running, else run speed. Generation-guarded; round cleanup resets speeds anyway.
+function Projectiles:_daze(player: Player, hum: Humanoid)
+	local ctx = self.ctx
+	local cfg = ctx.config
+	local now = ctx.now()
+	local untilTime = now + cfg.ConcussionDuration
+	local prev = player:GetAttribute("ConcussedUntil")
+	player:SetAttribute("ConcussedUntil", if type(prev) == "number" then math.max(prev, untilTime) else untilTime)
+	hum.WalkSpeed = cfg.ConcussedWalkSpeed
+	ctx.scheduler:schedule(untilTime, ctx.machine.generation, function()
+		local current = player:GetAttribute("ConcussedUntil")
+		if type(current) == "number" and ctx.now() < current - 0.01 then
+			return -- a later blast extended the daze; its own job restores
+		end
+		player:SetAttribute("ConcussedUntil", nil)
+		if hum.Parent and hum.Health > 0 then
+			hum.WalkSpeed = FXMath.restoreSpeed(ctx.now(), player:GetAttribute("SprintUntil"), cfg.RunnerWalkSpeed, cfg.SprintWalkSpeed)
+		end
+	end, "daze:" .. player.UserId)
 end
 
 -- Remove every shell (round end / reset). Idempotent.
