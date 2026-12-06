@@ -130,13 +130,9 @@ end
 
 function Projectiles:_impact(pos: Vector3)
 	local cfg = self.ctx.config
-	-- Visual only: no pressure, no joint breaking (BridgePhysics owns destruction).
-	local fx = Instance.new("Explosion")
-	fx.BlastPressure = 0
-	fx.BlastRadius = 0
-	fx.DestroyJointRadiusPercent = 0
-	fx.Position = pos
-	fx.Parent = self.folder
+	-- Cosmetic effect is drawn by each client (ImpactFX). No Explosion instance:
+	-- nothing here can apply pressure or break joints; BridgePhysics owns damage.
+	self.ctx.remote.event:FireAllClients("Impact", pos, cfg.BlastRadius)
 	self.ctx.physics:Blast(pos, cfg.BlastRadius, cfg.BlastStrength)
 	self:_damageRunners(pos)
 end

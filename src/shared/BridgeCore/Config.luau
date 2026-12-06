@@ -70,6 +70,9 @@ local Config = {
 	RunnerMinDamage = 10,
 	CoverDamageMultiplier = 0.35,
 	KnockbackSpeed = 35,
+	-- Impact boom for the client effect. Built-in placeholder; paste a FREE
+	-- Creator Store explosion sound id here (or as a BridgeSettings attribute).
+	ImpactSoundId = "rbxasset://sounds/collide.wav",
 
 	-- Targeting weights
 	Targeting = {

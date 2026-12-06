@@ -37,6 +37,8 @@ Nothing here has been installed in Place1. No Studio playtest of this code has b
 | `src/shared/BridgeUI/Format.luau` | Pure UI logic: screen selection, clock, ability/ammo states, contrast, UI scale, aim throttle |
 | `src/shared/BridgeUI/Components.luau` | Studs, iron brackets, timber panel, labels, buttons, plank meter, ammo rack, progress, role badge, ability button, toasts, warning strip |
 | `src/client/init.client.luau` | BridgeUIClient controller: ScreenGui, UIScale, input bindings, remote events, screen switching (20 Hz) |
+| `src/client/ImpactFX.luau` | Client-only cosmetic shell impact: flash, fire, sparks and smoke particles, studded smoke cubes, wood chips, camera shake (respects Reduced Motion), boom sound. Scales with graphics quality |
+| `src/shared/BridgeCore/FXMath.luau` | Pure maths for the impact effect (tested in `FXMath.spec`) |
 | `src/client/HudState.luau` | Snapshot of map, player and cannon attributes |
 | `src/client/Screens/TopBar.luau` | Phase, timer and integrity strip |
 | `src/client/Screens/RunnerHUD.luau` | Screen 1 |
@@ -60,7 +62,7 @@ Nothing here has been installed in Place1. No Studio playtest of this code has b
   (luau release download, apt `lua5.4`, pip `lupa`) was refused by the session's permission policy.
   To run them, use `require(game.ServerStorage.BridgeTests.StudioRunner)()` in Studio, or `luau tests/run.luau`.
 * What did run:
-  * A Python block and bracket balance check over all 44 `.luau` files. It reported two false positives
+  * A Python block and bracket balance check over all 47 `.luau` files. It reported two false positives
     (inline `if` expressions at line start) and no real imbalance.
   * A Python check of the WCAG contrast for the theme's colours. It found Danger #E5484D at 4.42:1,
     which was fixed to #F05C60 (5.27:1).
@@ -82,4 +84,5 @@ Then run StudioRunner and follow the playtest checklist.
 4. Fixed: knockback is now sent to the owning client (`Knockback` event), which applies it to its own character.
 5. Multi-client role, balance and rotation validation is still pending (Test → Clients and Servers).
 6. Studio-only improvements in docs/IMPROVEMENTS.md (cover walls, stud `CanQuery`/`CanTouch` pass, streaming, route signage, barrel facing) are not done.
-7. The old StarterGui BridgeHUD should be disabled. The new UI ignores it but would draw on top of it.
+7. The impact boom uses a built-in placeholder sound (`rbxasset://sounds/collide.wav`, pitched down). Pick a free Creator Store explosion sound and set `ImpactSoundId`.
+8. The old StarterGui BridgeHUD should be disabled. The new UI ignores it but would draw on top of it.

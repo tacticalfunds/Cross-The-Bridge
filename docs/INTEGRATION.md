@@ -100,6 +100,8 @@ You can also run them from a terminal with the Luau CLI, from the repository roo
 * Map: `Waiting`, `LastEndReason`, `LastEscaped`, `LastRunners`, `RoundEndsAt`
 * Player: `Eliminated`, `SprintUntil`
 * Cannon: `MaxAmmo`, `NextShotAt`, `FireInterval`, `RestockTime`, `AutoFire`, `Occupant`, `AutoTarget`
+* Client event `Impact(position, radius)`: the client draws the cosmetic blast (`src/client/ImpactFX.luau`). No server Explosion is created.
+  `BridgeAction` attribute `ImpactSoundId` is the boom sound. Set your own free Creator Store sound with a `ImpactSoundId` string attribute on BridgeSettings.
 * Client event `Knockback(Vector3)`: the owning client adds this velocity to its own root part.
 * Workspace.BridgeRuntime: runtime shells, `ShellTelegraph` parts (attributes `LandsAt`, `Cannon`) and smoke clouds
 * `Fire` is accepted but only steers, the same as `Aim`. No request adds a shot.

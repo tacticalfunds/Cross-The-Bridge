@@ -16,6 +16,7 @@ local Theme = require(UI:WaitForChild("Theme"))
 local Format = require(UI:WaitForChild("Format"))
 local Components = require(UI:WaitForChild("Components"))
 local HudState = require(script:WaitForChild("HudState"))
+local ImpactFX = require(script:WaitForChild("ImpactFX"))
 local Screens = script:WaitForChild("Screens")
 
 local player = Players.LocalPlayer
@@ -125,7 +126,8 @@ task.spawn(function()
 		task.wait(0.2)
 	end
 	local remote = state.remote :: RemoteEvent
-	remote.OnClientEvent:Connect(function(event, value)
+	local fx = ImpactFX.new(remote)
+	remote.OnClientEvent:Connect(function(event, value, ...)
 		if event == "Notice" and type(value) == "string" then
 			local lower = string.lower(value)
 			local kind = if string.find(lower, "knocked") or string.find(lower, "swept") or string.find(lower, "river")
@@ -133,6 +135,8 @@ task.spawn(function()
 				elseif string.find(lower, "crossed") or string.find(lower, "repaired") then "good"
 				else nil
 			toasts.push(value, kind)
+		elseif event == "Impact" then
+			fx:play(value, select(1, ...))
 		elseif event == "Knockback" and typeof(value) == "Vector3" and value.Magnitude < 200 then
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if root then
