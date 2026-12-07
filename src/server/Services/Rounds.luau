@@ -66,6 +66,7 @@ function Rounds:_handle(ev: any, now: number)
 		s.Abilities:cleanup()
 		ctx.scheduler:cancelAll()
 		ctx.physics:Reset()
+		s.BridgeDamage:restoreAll()
 		s.Cannons:onRoundStart()
 		s.PlayerRoster:onRoundStart(ev.round)
 	elseif ev.kind == "BattleStarted" then
@@ -108,6 +109,7 @@ function Rounds:requestReset(player: Player)
 	end
 	ctx.services.Projectiles:cancelAll()
 	ctx.physics:Reset()
+	ctx.services.BridgeDamage:restoreAll()
 	self:_publish(true)
 end
 

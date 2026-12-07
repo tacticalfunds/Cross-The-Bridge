@@ -74,6 +74,18 @@ local Config = {
 	ConcussionRadius = 14, -- runners this close are dazed
 	ConcussedWalkSpeed = 9,
 	ConcussionDuration = 0.9,
+	-- Visible per-hit damage layered on BridgePhysics (dents + blast holes)
+	DentRadius = 9,
+	DentDepth = 1.2,
+	DentMaxTilt = 14,
+	DentMaxTotal = 2.5,
+	HoleRadius = 6,
+	HolesPerHit = 2,
+	MaxHolesPerSection = 4,
+	HoleHealthFraction = 0.65, -- same threshold as physics rail snaps
+	HoleDebrisCap = 30, -- max knocked-out planks flying at once
+	HoleDebrisLifetime = 8,
+	HoleDebrisSpeed = 45,
 	-- Impact boom for the client effect. Built-in placeholder; paste a FREE
 	-- Creator Store explosion sound id here (or as a BridgeSettings attribute).
 	ImpactSoundId = "rbxasset://sounds/collide.wav",

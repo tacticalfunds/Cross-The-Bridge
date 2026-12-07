@@ -133,8 +133,14 @@ function Projectiles:_impact(pos: Vector3)
 	local cfg = self.ctx.config
 	-- Cosmetic effect is drawn by each client (ImpactFX). No Explosion instance:
 	-- nothing here can apply pressure or break joints; BridgePhysics owns damage.
-	self.ctx.remote.event:FireAllClients("Impact", pos, cfg.BlastRadius)
 	self.ctx.physics:Blast(pos, cfg.BlastRadius, cfg.BlastStrength)
+	-- visible dents/holes after the physics has applied this hit's health damage
+	local ok, color, material = pcall(self.ctx.services.BridgeDamage.onImpact, self.ctx.services.BridgeDamage, pos)
+	if not ok then
+		warn("[BridgeServer] BridgeDamage.onImpact failed: " .. tostring(color))
+		color, material = nil, nil
+	end
+	self.ctx.remote.event:FireAllClients("Impact", pos, cfg.BlastRadius, color, material)
 	self:_damageRunners(pos)
 end
 

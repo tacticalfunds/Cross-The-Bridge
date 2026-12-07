@@ -42,6 +42,7 @@ ctx.remote = require(Services:WaitForChild("Remote")).new(ctx)
 -- Order matters only for construction-time lookups.
 ctx.services.Projectiles = require(Services:WaitForChild("Projectiles")).new(ctx)
 ctx.services.Abilities = require(Services:WaitForChild("Abilities")).new(ctx)
+ctx.services.BridgeDamage = require(Services:WaitForChild("BridgeDamage")).new(ctx)
 ctx.services.PlayerRoster = require(Services:WaitForChild("PlayerRoster")).new(ctx)
 ctx.services.Players = ctx.services.PlayerRoster -- alias used by Cannons/Abilities
 ctx.services.Cannons = require(Services:WaitForChild("Cannons")).new(ctx)

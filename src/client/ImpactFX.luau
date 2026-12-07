@@ -313,10 +313,14 @@ function ImpactFX:_shellShock(strength: number)
 	end
 end
 
-function ImpactFX:_chips(pos: Vector3, count: number)
+function ImpactFX:_chips(pos: Vector3, count: number, color: Color3?, material: Enum.Material?)
 	for i = 1, count do
 		local part = self:_chipPart()
-		part.Color = WOOD[self.rng:NextInteger(1, #WOOD)]
+		local big = i % 3 == 0 -- every third piece is a larger plank shard
+		part.Size = if big then Vector3.new(0.7, 0.5, 2.6) else Vector3.new(0.4, 0.35, 1.4)
+		local base = color or WOOD[self.rng:NextInteger(1, #WOOD)]
+		part.Color = base:Lerp(Color3.new(0, 0, 0), self.rng:NextNumber() * 0.25) -- scorched variation
+		part.Material = material or Enum.Material.Wood
 		local vx, vy, vz = FXMath.debrisVelocity(i, count, 26, 42, self.rng:NextNumber())
 		part.CFrame = CFrame.new(pos + Vector3.new(0, 1, 0))
 		part.Parent = self.folder
@@ -409,7 +413,7 @@ function ImpactFX:_step(dt: number)
 	end
 end
 
-function ImpactFX:play(pos: Vector3, radius: number?)
+function ImpactFX:play(pos: Vector3, radius: number?, color: Color3?, material: Enum.Material?)
 	if typeof(pos) ~= "Vector3" or pos ~= pos then
 		return
 	end
@@ -426,7 +430,12 @@ function ImpactFX:play(pos: Vector3, radius: number?)
 	self:_flash(pos, r)
 	self:_shockwave(pos, r)
 	self:_puffs(pos, FXMath.debrisCount(7, q, self.live - 1))
-	self:_chips(pos, FXMath.debrisCount(12, q, self.live - 1))
+	self:_chips(
+		pos,
+		FXMath.debrisCount(18, q, self.live - 1),
+		if typeof(color) == "Color3" then color else nil,
+		if typeof(material) == "EnumItem" then material else nil
+	)
 
 	local root = Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local listener = if root then root.Position elseif camera then camera.CFrame.Position else nil

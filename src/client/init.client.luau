@@ -136,7 +136,7 @@ task.spawn(function()
 				else nil
 			toasts.push(value, kind)
 		elseif event == "Impact" then
-			fx:play(value, select(1, ...))
+			fx:play(value, ...)
 		elseif event == "Knockback" and typeof(value) == "Vector3" and value.Magnitude < 200 then
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if root then

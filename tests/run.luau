@@ -12,11 +12,12 @@ local M = {
 	RateLimiter = require("../src/shared/BridgeCore/RateLimiter"),
 	Scheduler = require("../src/shared/BridgeCore/Scheduler"),
 	FXMath = require("../src/shared/BridgeCore/FXMath"),
+	DentMath = require("../src/shared/BridgeCore/DentMath"),
 	UIFormat = require("../src/shared/BridgeUI/Format"),
 	TestKit = TestKit,
 }
 local T = TestKit.new()
-for _, name in ipairs({ "RoundMachine", "Session", "CannonState", "Targeting", "Ballistics", "Validation", "RateLimiter", "Scheduler", "FXMath", "UIFormat" }) do
+for _, name in ipairs({ "RoundMachine", "Session", "CannonState", "Targeting", "Ballistics", "Validation", "RateLimiter", "Scheduler", "FXMath", "DentMath", "UIFormat" }) do
 	require("./specs/" .. name .. ".spec")(T, M)
 end
 local ok = T.report()

@@ -65,6 +65,7 @@ function Abilities:repair(player: Player)
 	local ctx = self.ctx
 	local result = ctx.physics:RepairNearest(root.Position, ctx.config.RepairRange)
 	if result.success then
+		ctx.services.BridgeDamage:restoreSegment(result.segmentName)
 		ctx.session:consume(tostring(player.UserId), "Repairs")
 		ctx.services.Players:publish(player)
 		ctx.remote:notice(

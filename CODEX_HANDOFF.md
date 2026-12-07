@@ -28,6 +28,8 @@ Nothing here has been installed in Place1. No Studio playtest of this code has b
 | `src/server/Services/PlayerRoster.luau` | Join/leave/respawn placement, HUD attributes, finish/river monitor, crossings, spectator isolation |
 | `src/server/Services/Cannons.luau` | Automatic fire, mount/leave, validated steering, cannon attributes |
 | `src/server/Services/Projectiles.luau` | Server shells on one Heartbeat, telegraph rings, generation cancel, Blast, runner damage with cover raycast |
+| `src/server/Services/BridgeDamage.luau` | Visible per-hit damage on top of BridgePhysics: deck planks dent and tilt (welds kept, studs follow). At 65% section health or less, hits blow 1-2 planks out as server-owned debris with their studs attached, leaving real gaps. Undone after a successful Repair and after the physics Reset at round start |
+| `src/shared/BridgeCore/DentMath.luau` | Pure dent and hole rules (tested in `DentMath.spec`) |
 | `src/server/Services/Abilities.luau` | Repair (consumed only on success), Sprint (guarded restore), Smoke (targeting concealment) |
 
 ### UI
@@ -68,7 +70,7 @@ Concept sequence: `docs/ui/previews/impact-sequence.png` (HTML concept, not a St
   (luau release download, apt `lua5.4`, pip `lupa`) was refused by the session's permission policy.
   To run them, use `require(game.ServerStorage.BridgeTests.StudioRunner)()` in Studio, or `luau tests/run.luau`.
 * What did run:
-  * A Python block and bracket balance check over all 47 `.luau` files. It reported two false positives
+  * A Python block and bracket balance check over all 50 `.luau` files. It reported two false positives
     (inline `if` expressions at line start) and no real imbalance.
   * A Python check of the WCAG contrast for the theme's colours. It found Danger #E5484D at 4.42:1,
     which was fixed to #F05C60 (5.27:1).
@@ -91,4 +93,5 @@ Then run StudioRunner and follow the playtest checklist.
 5. Multi-client role, balance and rotation validation is still pending (Test → Clients and Servers).
 6. Studio-only improvements in docs/IMPROVEMENTS.md (cover walls, stud `CanQuery`/`CanTouch` pass, streaming, route signage, barrel facing) are not done.
 7. The impact boom uses a built-in placeholder sound (`rbxasset://sounds/collide.wav`, pitched down). Pick a free Creator Store explosion sound and set `ImpactSoundId`. `TinnitusSoundId` (ear ringing) is empty by default.
-8. The old StarterGui BridgeHUD should be disabled. The new UI ignores it but would draw on top of it.
+8. BridgeDamage assumes deck planks carry `BridgeDeck=true` and that studs are welded straight to their plank. If `BridgePhysics.Reset` rebuilds sections by cloning, dents are simply dropped, which is harmless. If it restores world CFrames, restoring relative to the plank's welded neighbour keeps the two consistent. Verify in Studio.
+9. The old StarterGui BridgeHUD should be disabled. The new UI ignores it but would draw on top of it.

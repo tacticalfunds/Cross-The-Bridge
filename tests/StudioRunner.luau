@@ -7,7 +7,7 @@ return function(): boolean
 	local UI = ReplicatedStorage:WaitForChild("BridgeUI")
 	local TestKit = require(script.Parent.TestKit)
 	local M = { TestKit = TestKit, UIFormat = require(UI.Format) }
-	for _, name in ipairs({ "Config", "RoundMachine", "Session", "CannonState", "Targeting", "Ballistics", "Validation", "RateLimiter", "Scheduler", "FXMath" }) do
+	for _, name in ipairs({ "Config", "RoundMachine", "Session", "CannonState", "Targeting", "Ballistics", "Validation", "RateLimiter", "Scheduler", "FXMath", "DentMath" }) do
 		M[name] = require(Core[name])
 	end
 	local T = TestKit.new()
